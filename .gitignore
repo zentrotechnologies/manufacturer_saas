@@ -24,3 +24,21 @@ node_modules/
 .codex/
 .agents/
 .aws/
+
+# Local development reports, previews and unused legacy template files
+/*.md
+!/README.md
+/*.png
+/platform/ARCHITECTURE.md
+/platform/static/assets/
+/platform/templates/layout/
+/platform/templates/Mails/
+/platform/static/build-config.js
+/platform/static/gulpfile.js
+/platform/static/package.json
+/platform/static/webpack.config.js
+/platform/static/yarn.lock
+/platform/helpers/context_processors.py
+/platform/helpers/custom_functions.py
+/platform/helpers/models.py
+/platform/helpers/validations.py

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · Zentro Manufacturing</title>
+    <link rel="stylesheet" href="/static/platform/app.css">
+    <link rel="stylesheet" href="/static/platform/identity.css">
+    <script defer src="/static/platform/brand.js?v=20261026-palette-1"></script>
+    <script defer src="/static/platform/login.js?v=20261025-login-return-1"></script>
+    <link rel="stylesheet" href="/static/platform/appearance.css?v=20261025-4">
+    <script src="/static/platform/appearance.js?v=20261025-1"></script>
+<link rel="stylesheet" href="/static/platform/brand.css?v=20261026-palette-1">
+<link rel="stylesheet" href="/static/platform/workspace-design.css?v=20261029-1">
+<link rel="stylesheet" href="/static/platform/vendor/flatpickr.min.css"><link rel="stylesheet" href="/static/platform/form-tools.css?v=20261027-1"><script defer src="/static/platform/vendor/flatpickr.min.js"></script><script defer src="/static/platform/form-tools.js?v=20261027-4"></script></head>
+
+<body class="login-page brand-pending">
+    <section class="login-story"><a class="brand" href="/"> <span class="brand-mark">Z</span><span>ZENTRO<span
+                    class="brand-sub">MANUFACTURING CLOUD</span></span></a>
+        <div class="story-copy"><span class="eyebrow">ONE PLATFORM. EVERY PROCESS.</span>
+            <h1>From the first enquiry<br>to the final delivery.</h1>
+            <p>A connected workspace for your people, production and progress.</p>
+            <div class="process-line">
+                <span>Enquiry</span><b>→</b><span>Engineering</span><b>→</b><span>Production</span><b>→</b><span>Delivery</span>
+            </div>
+            <div class="login-benefits"><article><span aria-hidden="true">▦</span><strong>One connected operation</strong><small>Bring sales, stock and production into view.</small></article><article><span aria-hidden="true">♧</span><strong>A workspace for every role</strong><small>Company oversight for admins. Everyday tools for employees.</small></article><article><span aria-hidden="true">↗</span><strong>Keep work moving</strong><small>Follow documents, requests and delivery progress.</small></article></div>
+        </div>
+        <footer>ZentroTechnologies LLP <span>Built for manufacturers.</span></footer>
+    </section>
+    <main class="login-panel">
+        <div class="login-box"><span class="eyebrow">WELCOME BACK</span>
+            <h2>Your workspace awaits.</h2>
+            <p class="muted">Sign in with your assigned account to continue.</p>
+            <form id="login-form"><label for="username">Username or assigned email</label><input id="username"
+                    name="username" autocomplete="username" maxlength="254" required autofocus
+                    placeholder="Enter your username"><label for="password">Password</label>
+                <div class="password-wrap"><input id="password" name="password" type="password"
+                        autocomplete="current-password" required placeholder="Enter your password"><button type="button"
+                        id="show-password" class="text-button">Show</button></div>
+                <p id="login-error" class="form-error" role="alert" hidden></p><button type="submit"
+                    class="primary full">Sign in <span>→</span></button>
+                <div class="identity-options"><button type="button" class="text-button" id="email-login" disabled>Sign
+                        in with email code</button><button type="button" class="text-button" id="forgot-password"
+                        disabled>Forgot password?</button></div>
+            </form>
+            <section id="email-section" hidden>
+                <div class="identity-heading">
+                    <h3 id="email-title">Sign in with email code</h3><button class="text-button" type="button"
+                        id="back-password">← Password sign-in</button>
+                </div>
+                <p class="muted" id="email-help"></p>
+                <form id="code-request-form"><label for="identity-identifier">Username or assigned email</label><input
+                        id="identity-identifier" autocomplete="username" maxlength="254" required><button
+                        class="primary full" type="submit" id="request-code">Send email code</button></form>
+                <p class="identity-status" id="identity-status" role="status" hidden></p>
+                <form id="code-verify-form" hidden><label for="email-code">Six-digit email code</label><input
+                        id="email-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
+                        minlength="6" maxlength="6" required>
+                    <p class="muted small" id="code-expiry"></p>
+                    <div id="recovery-fields" hidden><label for="new-password">New password</label><input
+                            id="new-password" type="password" autocomplete="new-password" minlength="8"
+                            maxlength="128"><label for="confirm-password">Confirm new password</label><input
+                            id="confirm-password" type="password" autocomplete="new-password" minlength="8"
+                            maxlength="128"><button class="text-button" type="button" id="show-new-password">Show
+                            passwords</button>
+                        <p class="muted small">Use at least eight characters. Avoid common, entirely numeric or
+                            account-related passwords. Choose a different password from your current one.</p>
+                    </div><button class="primary full" type="submit" id="verify-code">Verify & sign in</button>
+                    <div class="identity-options"><button class="text-button" type="button" id="resend-code"
+                            disabled>Resend code</button><button class="text-button" type="button"
+                            id="change-identifier">Use another account</button></div>
+                </form>
+                <p id="identity-error" class="form-error" role="alert" hidden></p>
+            </section>
+            <p class="muted small" id="delivery-notice" role="status"></p>
+            <div class="login-help"><span class="secure-dot"></span>Secure access to your assigned manufacturer</div>
+            <p class="muted small">Need an account or access restored? Contact your administrator.</p>
+        </div>
+        <div class="login-foot">Zentro Manufacturing · Workspace access</div>
+    </main>
+</body>
+
+</html>

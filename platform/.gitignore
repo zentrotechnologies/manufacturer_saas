@@ -1,0 +1,11 @@
+.env
+.env.maintenance
+*.sqlite3
+__pycache__/
+*.pyc
+venv/
+.venv/
+.venv-*/
+runtimes/
+media/
+backups/

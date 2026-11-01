@@ -1,0 +1,18 @@
+# Manufacturing upload transaction protection
+
+Commercial attachments, engineering drawings/customer evidence, supply documents, production documents, packing evidence and shipment evidence now use the shared validated, rollback-tracked private-file writer. Accounting evidence already uses the same request-scope tracker.
+
+Previously, FileField could save bytes before an attachment record or later audit failed; rolling back the database left an unreferenced new file. The updated endpoints validate/normalize the content, save/register its generated private path, then write attachment metadata and the existing version/audit. Request transaction failure removes only the registered new file. A successful upload remains retained. Existing API request/response formats, file locations, document permissions and business transitions are preserved. No existing files were moved, rewritten or deleted, and no schema migration was needed.
+
+Commercial validation now reuses core.uploads instead of maintaining a duplicate PDF/image parser. All six paths retain their existing file-count/status/version checks and protected download routes. The shared writer accepts only generated UUID PDF/PNG paths. PDFs/images retain the existing10MB/content-validation rules; images are normalized to PNG. This change does not add accounting-style checksums or idempotent retry semantics to every older upload API; those remain separate requirements. It does not migrate manufacturer logos, legacy disabled ERP uploads or arbitrary direct FileField writes. No general atomicity claim is made for an arbitrary storage backend's partial write before save returns, or for API requests wrapped inside an additional external batch transaction; those require explicit outer cleanup/reconciliation.
+
+Verification —25 October2026:
+
+- A focused endpoint test passed1.827s, with six independent module subcases. Each performs a valid upload, then injects a failure after the next attachment insert. It verifies the original file/hash remains, the failed new file disappears, metadata remains at one attachment and the parent document version is unchanged. The isolated fixture rows/media are rolled back/cleaned.
+- Full338 PostgreSQL application tests passed100.319s (session71258 exit0, disposable testDB destroyed), including the existing evidence request-commit-failure test and full manufacturing document chain.
+- Actual applied-schema restricted-role smoke exercised the same six valid-upload/failure paths with temporary media and rolled-back fixture records. All enabled-model row counts, original users/password hashes and working-media hashes were unchanged. External email was disabled for these fixtures. The successful source-backed role check is separate from recovered-source verification scope.
+- No frontend layout or business workflow changed. Existing screens can be used normally; when an upload is rejected, review its error and refresh the document before retrying. Other modules do not all provide the accounting evidence UUID retry feature.
+
+This is a cross-module persistence fix, not full production acceptance. Approval/ledger/posting, accountant policy, payroll and other outstanding business/production requirements remain incomplete. Final recovery evidence is recorded below after its run.
+
+Final matched backup at backups/restore_rehearsal_20261025_173608/verification.json verified122 tables/863 rows/82 forced-RLS/two original media files; source/schema/media comparison and recovered journal/evidence lifecycle passed. No pending source migrations; scratch database removed. Each of the six other upload paths was verified against the applied source under the restricted role, not separately replayed from restored source. Prior backups retained.

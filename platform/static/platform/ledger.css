@@ -1,0 +1,13 @@
+.ledger-tabs,.ledger-links{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.ledger-tabs .active{border-color:var(--teal);color:var(--teal);font-weight:700}
+#filter-fields{border:0;padding:0;min-width:0}
+#filter-state{margin-left:12px}
+.ledger-stats{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.ledger-stats strong{font-size:18px;letter-spacing:0;display:block;white-space:nowrap;overflow-x:auto}
+.ledger-narration{white-space:pre-wrap;overflow-wrap:anywhere}
+#report-rows td small,#detail-rows td small{display:block;margin-top:5px}
+#report-rows td,#detail-rows td{vertical-align:top}
+#report-rows td:last-child{white-space:nowrap}
+.ledger-state{font-weight:700}
+
+.ledger-stats strong span{display:block}

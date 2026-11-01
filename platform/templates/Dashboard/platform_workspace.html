@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <script defer src="/static/platform/auth-navigation.js?v=20261026-header-1"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Workspace · Zentro Manufacturing</title>
+    <link rel="stylesheet" href="/static/platform/vendor/select2.min.css">
+    <link rel="stylesheet" href="/static/platform/app.css?v=20261025-overview-1">
+    <script defer src="/static/platform/vendor/jquery.min.js"></script>
+    <script defer src="/static/platform/vendor/select2.min.js"></script>
+    <script defer src="/static/platform/brand.js?v=20261026-palette-1"></script>
+    <script defer src="/static/platform/app.js?v=20261029-dashboard-1"></script>
+    <link rel="stylesheet" href="/static/platform/appearance.css?v=20261025-4">
+    <script src="/static/platform/appearance.js?v=20261025-1"></script>
+    <link rel="stylesheet" href="/static/platform/navigation.css?v=20261026-header-1">
+    <script defer src="/static/platform/navigation.js?v=20261026-header-1"></script>
+<link rel="stylesheet" href="/static/platform/brand.css?v=20261026-palette-1">
+<link rel="stylesheet" href="/static/platform/workspace-design.css?v=20261029-1">
+<link rel="stylesheet" href="/static/platform/feedback.css?v=20261027-1"><script defer src="/static/platform/vendor/sweetalert2.all.min.js"></script><script defer src="/static/platform/feedback.js?v=20261027-1"></script><link rel="stylesheet" href="/static/platform/vendor/flatpickr.min.css"><link rel="stylesheet" href="/static/platform/form-tools.css?v=20261027-1"><script defer src="/static/platform/vendor/flatpickr.min.js"></script><script defer src="/static/platform/form-tools.js?v=20261027-4"></script></head>
+
+<body class="brand-pending">
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar"><a class="brand" href="/"><span class="brand-mark">Z</span><span>ZENTRO<span
+                        class="brand-sub">MANUFACTURING CLOUD</span></span></a>
+            <div class="workspace-label">YOUR WORKSPACE</div>
+            <div class="workspace-identity"><span class="workspace-icon">▦</span>
+                <div><strong id="workspace-name">Loading workspace…</strong><small id="workspace-role">Please
+                        wait</small></div>
+            </div>
+            <nav id="navigation" aria-label="Main navigation"></nav>
+            <div class="sidebar-bottom"><span class="secure-dot"></span> Manufacturing, connected.<small>Managed by
+                    ZentroTechnologies LLP</small></div>
+        </aside>
+        <div class="main-shell">
+            <header class="topbar"><button id="menu-toggle" class="icon-button" aria-label="Toggle navigation"
+                    aria-expanded="false">☰</button>
+                <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb">Overview</strong></div>
+                <div class="topbar-right"><span class="environment">Development</span><span class="avatar"
+                        id="avatar">Z</span>
+                    <div class="account"><strong id="account-name"></strong><small id="account-role"></small></div>
+                    <button id="logout" class="text-button">Sign out ↗</button>
+                </div>
+            </header>
+            <main id="content">
+                <div class="page-heading">
+                    <div><span class="eyebrow" id="eyebrow">PLATFORM WORKSPACE</span>
+                        <h1 id="page-title">Overview</h1>
+                        <p class="muted" id="page-description">Your manufacturers, people and workflows in one place.
+                        </p>
+                    </div>
+                    <div class="document-actions"><button id="assign-existing" class="secondary" hidden>Assign existing
+                            user</button><button id="primary-action" class="primary" hidden>+ Add manufacturer</button>
+                    </div>
+                </div>
+                <div id="notice" role="status" class="notice" hidden></div>
+                <section id="dashboard-welcome" class="dashboard-welcome" aria-label="Welcome to your workspace" hidden></section>
+                <section class="stats-grid" id="stats" aria-label="Workspace summary"></section>
+                <section id="dashboard-shortcuts" class="dashboard-shortcuts" aria-label="Workspace shortcuts" hidden></section>
+                <section id="operational-overview" aria-live="polite" hidden></section>
+                <section class="table-card">
+                    <div class="table-heading">
+                        <div>
+                            <h2 id="table-title">Manufacturers</h2>
+                            <p class="muted small" id="table-description">Manage your manufacturing workspaces.</p>
+                        </div><span id="record-count" class="count-badge">0 records</span>
+                    </div>
+                    <div class="table-toolbar">
+                        <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search"
+                                aria-label="Search records" placeholder="Search records…"></div>
+                        <div class="filters">
+                            <div id="tenant-filter-wrap" hidden><label for="tenant-filter"
+                                    class="sr-only">Manufacturer</label><select id="tenant-filter"
+                                    aria-label="Manufacturer"></select></div>
+                            <div id="status-filter-wrap"><label for="status-filter"
+                                    class="sr-only">Status</label><select id="status-filter">
+                                    <option value="">All statuses</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                </select></div>
+                            <div class="page-size-wrap"><label for="page-size">Show</label><select id="page-size">
+                                    <option value="10">10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select></div>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table id="data-table">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div id="empty-state" class="empty-state" hidden><span>▤</span>
+                        <h3>No records yet</h3>
+                        <p class="muted">Create your first record to get started.</p>
+                    </div>
+                    <div class="pagination"><span id="page-summary" class="muted small"></span>
+                        <div class="page-controls"><button id="previous" class="secondary">← Previous</button><span
+                                id="page-position" class="small"></span><button id="next" class="secondary">Next
+                                →</button></div>
+                    </div>
+                </section>
+                <section id="profile-section" class="table-card" hidden></section>
+                <p class="workspace-footnote">Review each business document in its module. Stock changes only through
+                    approved posting actions; tracker stages show progress.</p>
+            </main>
+        </div>
+    </div>
+    <dialog id="record-dialog">
+        <form id="record-form">
+            <div class="dialog-heading">
+                <div><span class="eyebrow">WORKSPACE MANAGEMENT</span>
+                    <h2 id="dialog-title"></h2>
+                </div><button type="button" class="icon-button close-dialog" aria-label="Close dialog">×</button>
+            </div>
+            <div id="dialog-fields"></div>
+            <div id="form-error" role="alert" class="form-error" hidden></div>
+            <div class="dialog-actions"><button type="button" class="secondary close-dialog">Cancel</button><button
+                    type="submit" id="save-record" class="primary">Save</button></div>
+        </form>
+    </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+</body>
+
+</html>

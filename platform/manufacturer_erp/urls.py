@@ -1,0 +1,41 @@
+from django.contrib import admin
+from django.urls import include, path
+from core.views import sign_out
+from core import branding
+
+urlpatterns = [
+    path('branding/<slug:tenant>/', branding.public_brand),
+    path('branding/<slug:tenant>/logo/', branding.logo),
+    path('admin/', admin.site.urls),
+    path('api/', include('core.urls')),
+    path('api/Commercial/', include('Commercial.urls')),
+    path('api/Masters/', include('ManufacturingMasters.urls')),
+    path('api/Engineering/', include('ManufacturingEngineering.urls')),
+    path('api/Supply/', include('ManufacturingSupply.urls')),
+    path('api/Production/', include('ManufacturingProduction.urls')),
+    path('api/Fulfilment/', include('ManufacturingFulfilment.urls')),
+    path('api/Access/', include('PlatformAccess.urls')),
+    path('api/Identity/', include('Identity.urls')),
+    path('api/People/', include('People.urls')),
+    path('api/Requests/', include('EmployeeRequests.urls')),
+    path('api/Notifications/', include('Notifications.urls')),
+    path('api/Reports/', include('ManufacturingReports.urls')),
+    path('api/Attendance/', include('Attendance.urls')),
+    path('api/Accounting/', include('Accounting.urls')),
+    path('', include('Frontend_Accounting.urls')),
+    path('', include('Frontend_Attendance.urls')),
+    path('', include('Frontend_Reports.urls')),
+    path('', include('Frontend_Notifications.urls')),
+    path('', include('Frontend_Requests.urls')),
+    path('', include('Frontend_People.urls')),
+    path('', include('Frontend_Identity.urls')),
+    path('', include('Frontend_Access.urls')),
+    path('', include('Frontend_Fulfilment.urls')),
+    path('', include('Frontend_Production.urls')),
+    path('', include('Frontend_Supply.urls')),
+    path('', include('Frontend_Engineering.urls')),
+    path('', include('Frontend_ManufacturingMasters.urls')),
+    path('', include('Frontend_Commercial.urls')),
+    path('accounts/logout/', sign_out, name='logout'),
+    path('', include('Frontend_Core.urls')),
+]

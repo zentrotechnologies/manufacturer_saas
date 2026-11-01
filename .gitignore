@@ -1,0 +1,26 @@
+# Local configuration and private data
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.sql
+*.log
+*.pem
+*.key
+# Generated environments, uploads and backups
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+runtimes/
+media/
+backups/
+maintenance_snapshots/
+tmp/
+node_modules/
+.codex/
+.agents/
+.aws/

@@ -1,0 +1,21 @@
+# Current low-stock review
+
+Open Manufacturing reports and choose Current low-stock review. The report lists active non-service items with a positive master reorder level whose current available stock is below that level. It includes items that have never had a stock position. A zero reorder level disables this review for that item; inactive items remain visible in other stock records but are excluded here.
+
+Current on hand and current holds are summed across all warehouse locations and lots for each item. Available = on hand minus holds. Threshold gap = reorder level minus available. Every row retains its item's base unit; there is no grand total across different units. Rows are ordered by item code, not by a quantity-based priority across unlike units. Supply route and configured lead-time days are shown for review.
+
+This is a threshold review, not an automatic purchase or production recommendation. It does not net open purchase orders, expected receipts, future demand, WIP, supplier schedules or safety-stock policy. Lead time is the configured master value, not a forecast. No unit conversion or financial valuation is performed. Reservations and stock balances remain governed by the existing transaction services.
+
+Search by item code/name or select an item using local paginated Select2. The table supports10/25/50 rows. Date, location, lot, balance and reconciliation-variance filters do not apply and are hidden. The API rejects them rather than silently ignoring them. Switching back to historical stock reports restores usable date controls. Apply filters before exporting; CSV reruns the applied selection against current committed facts, with the existing10,000-row limit and append-only hash audit.
+
+GET /api/Reports/<tenant>/reorder/ accepts search, item, page and page_size. Active manufacturer members can read. POST .../reorder/export/ requires Manufacturer Admin. CSV cells retain the existing spreadsheet-formula protection. Manufacturer/tenant/access enforcement and PostgreSQL RLS remain mandatory.
+
+Migration ManufacturingReports0003 only extends the export-audit report-kind constraint, retaining the checksum condition, RLS and append-only guards. No table, business row or master threshold is seeded. It is intentionally irreversible through migration reversal because retained audit records may use the new kind; restore a compatible matched backup through the established recovery process if needed.
+
+Verified: five new PostgreSQL tests cover multi-location stock/packing holds, equality at threshold, missing stock positions, active/service rules, pagination/filter rejection, audited export and employee/restricted-role tenancy. Full365 tests passed103.248s before final alphabetical-order wording; final focused checks are recorded in DEVELOPMENT_PROGRESS.md. Applied working-schema JWT/restricted-role read/export/audit/checksum passed with every model-row fingerprint unchanged after rollback. Normal sequence allocation may advance. Initial smoke rejected the test client's unallowed default host; rerun used allowed127.0.0.1, without relaxing settings.
+
+Browser synthetic SQLite preview verified13 rows/page2, no-stock items, Make/Buy labels, switching to dated stock reports, CSV response and a13-row export audit. Download completion on disk and mobile/load acceptance were not claimed. Screenshot:low-stock-review-preview.png. All synthetic fixture records were isolated from the working database.
+
+Pre-change verified matched backup:platform/backups/restore_rehearsal_20261025_184711/verification.json,122 tables/863 rows/82 forced-RLS/two media files; pending0003 recorded. Final post-change recovery is recorded in DEVELOPMENT_PROGRESS.md. Existing users, source ERP and private uploads are retained. Overall application/accounting/pilot/production acceptance remains incomplete.
+
+Final verification: five focused checks passed1.354s after alphabetical-order refinement. Post-change backup/recovery platform/backups/restore_rehearsal_20261025_185408/verification.json verified122 tables/864 rows/82 forced-RLS/two media files, no pending migrations and scratch removal. The generic recovery probe does not itself exercise low-stock mutation/export; the separate applied-schema rollback smoke does.

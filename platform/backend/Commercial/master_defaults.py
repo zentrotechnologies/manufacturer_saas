@@ -35,6 +35,6 @@ class MasterDefaultsAPI(GenericAPIView):
         # Validate the commercial field limits too; never silently truncate a master.
         serializer.is_valid(raise_exception=True)
         response = Response({'id': record.pk, 'code': record.code, 'name': record.name,
-                             'version': record.version, 'defaults': values})
+                             'version': record.version, 'item_type':getattr(record,'item_type',None), 'supply_route':getattr(record,'supply_route',None), 'defaults': values})
         response['Cache-Control'] = 'private, no-store'
         return response

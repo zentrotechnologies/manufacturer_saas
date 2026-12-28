@@ -22,7 +22,7 @@ def record(shipment,detail=False):
     result.update(order_reference=shipment.order.reference,customer=shipment.order.customer_name)
     result['packages']=[{'id':pack.pk,'reference':pack.reference,'status':pack.status,'gross_weight':str(pack.gross_weight),'marks':pack.marks,'seal_number':pack.seal_number} for pack in shipment.packages.order_by('id')]
     result['lines']=[{'id':line.pk,'pack_id':line.pack_id,'pack_reference':line.pack.reference,'item':line.item_snapshot,'order_line':line.order_line_id,
-        'order_position':line.order_line.position,'job_reference':line.output.job.reference,'lot':line.balance.lot,'quantity':str(line.quantity),
+        'order_position':line.order_line.position,'job_reference':line.output.job.reference if line.output_id else 'Purchased stock','lot':line.balance.lot,'quantity':str(line.quantity),
         **{key:str(value) for key,value in services.line_state(line).items()}} for line in services.lines(shipment).order_by('id')]
     result['attachments']=list(shipment.attachments.order_by('id').values('id','kind','original_name','size','created_at'))
     return result

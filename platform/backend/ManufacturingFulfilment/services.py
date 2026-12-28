@@ -43,20 +43,29 @@ def validate(pack,values):
     seen=set()
     for row in values:
         order_line,report,balance,quantity=row['order_line'],row['output'],row['balance'],row['quantity']
-        if any(obj.manufacturer_id!=pack.manufacturer_id for obj in [order_line,report,balance]):raise ValidationError({'lines':'All contents must belong to this manufacturer.'})
+        if any(obj.manufacturer_id!=pack.manufacturer_id for obj in [order_line,balance]+([report] if report else [])):raise ValidationError({'lines':'All contents must belong to this manufacturer.'})
         if order_line.document_id!=pack.order_id:raise ValidationError({'order_line':'Contents must belong to the selected order.'})
-        if report.status!='posted' or report.accepted_quantity<=0:raise ValidationError({'output':'Only posted quality-accepted production output can be packed.'})
-        job=report.job
-        if job.parent_material_id or job.order_line_id not in [None,order_line.pk]:raise ValidationError({'output':'Choose root production output for this order line, or standard finished-stock output.'})
-        if not Package.objects.filter(manufacturer=pack.manufacturer,order_line=order_line,output_item_id=job.output_item_id,status='released').exists():
-            raise ValidationError({'output':'The output item must match the released engineering BOM for this order line.'})
-        if order_line.unit!=job.output_item.unit:raise ValidationError({'order_line':'Order and output units must match. Unit conversion requires a controlled conversion rule.'})
-        if balance.item_id!=job.output_item_id or balance.lot!=report.lot:raise ValidationError({'balance':'Stock item and lot/serial must match the accepted output report.'})
+        if order_line.fulfilment_route=='service':raise ValidationError({'order_line':'Record service acceptance instead of packing service stock.'})
+        if order_line.fulfilment_route=='purchased':
+            if report or not order_line.item_id or balance.item_id!=order_line.item_id:
+                raise ValidationError({'balance':'Purchased lines require matching master stock and no production output.'})
+            if balance.item.item_type=='service' or balance.item.supply_route not in ['buy','mixed']:
+                raise ValidationError({'balance':'Choose purchased physical stock.'})
+            if order_line.unit!=balance.item.unit:raise ValidationError({'order_line':'Order and stock units must match.'})
+        else:
+            if not report or report.status!='posted' or report.accepted_quantity<=0:raise ValidationError({'output':'Only posted quality-accepted production output can be packed.'})
+            job=report.job
+            if job.parent_material_id or job.order_line_id not in [None,order_line.pk]:raise ValidationError({'output':'Choose root production output for this order line, or standard finished-stock output.'})
+            if not Package.objects.filter(manufacturer=pack.manufacturer,order_line=order_line,output_item_id=job.output_item_id,status='released').exists():
+                raise ValidationError({'output':'The output item must match the released engineering BOM for this order line.'})
+            if order_line.unit!=job.output_item.unit:raise ValidationError({'order_line':'Order and output units must match.'})
+            if balance.item_id!=job.output_item_id or balance.lot!=report.lot:raise ValidationError({'balance':'Stock item and lot/serial must match the accepted output report.'})
         if not balance.item.active or not balance.location.active:raise ValidationError({'balance':'Use active stock items and locations.'})
         stock.stock_key(balance.item,balance.lot,quantity)
-        identity=(order_line.pk,report.pk,balance.pk)
+        identity=(order_line.pk,report.pk if report else None,balance.pk)
         if identity in seen:raise ValidationError({'lines':'Combine repeated order/output/stock lines into one quantity.'})
-        seen.add(identity);by_order[order_line]+=quantity;by_output[report]+=quantity;by_balance[balance]+=quantity
+        seen.add(identity);by_order[order_line]+=quantity;by_balance[balance]+=quantity
+        if report:by_output[report]+=quantity
     for line,quantity in by_order.items():
         remaining=line.quantity-committed(line.packed_lines.all(),pack.pk)
         if quantity>remaining:raise ValidationError({'quantity':f'Order line {line.position}: only {remaining} remains available for packing plans.'})

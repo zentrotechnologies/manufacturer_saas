@@ -166,7 +166,7 @@ class PlanAPI(TenantAPI):
 class OrderLinesAPI(TenantAPI):
     def get(self,request,*args,**kwargs):
         tenant=self.tenant()
-        qs=SalesLine.objects.filter(manufacturer=tenant,document__kind='sales_order',document__status='confirmed').select_related('document').order_by('-document_id','position')
+        qs=SalesLine.objects.filter(manufacturer=tenant,document__kind='sales_order',document__status='confirmed',fulfilment_route='manufactured').select_related('document').order_by('-document_id','position')
         query=request.GET.get('search','')
         if query: qs=qs.filter(Q(document__reference__icontains=query)|Q(description__icontains=query)|Q(document__customer_name__icontains=query))
         return page(request,qs,lambda line:{'id':line.pk,'text':f'{line.document.reference} Â· {line.description} Â· {line.quantity} {line.unit}',

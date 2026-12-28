@@ -27,3 +27,6 @@ tzlocal==5.4.5
 vine==5.1.0
 wcwidth==0.9.4
 
+
+reportlab==4.5.1
+charset-normalizer==3.5.3

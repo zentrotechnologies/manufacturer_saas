@@ -23,6 +23,8 @@ class Document(models.Model):
     billing_address = models.TextField(blank=True)
     shipping_address = models.TextField(blank=True)
     subject = models.CharField(max_length=250)
+    quotation_details = models.JSONField(default=dict, blank=True)
+    enquiry_details = models.JSONField(default=dict, blank=True)
     enquiry_channel = models.CharField(max_length=20, default='direct')
     currency = models.CharField(max_length=3, default='INR')
     requested_delivery = models.DateField(null=True, blank=True)
@@ -53,6 +55,8 @@ class Document(models.Model):
 
 
 class Line(models.Model):
+    item = models.ForeignKey("ManufacturingMasters.Item", null=True, blank=True, on_delete=models.PROTECT)
+    fulfilment_route = models.CharField(max_length=12, default="manufactured", choices=[("manufactured", "Manufactured"), ("purchased", "Purchased / resale"), ("service", "Service")])
     manufacturer = models.ForeignKey('core.Manufacturer', on_delete=models.PROTECT)
     document = models.ForeignKey(Document, on_delete=models.PROTECT, related_name='items')
     position = models.PositiveIntegerField()
@@ -61,6 +65,8 @@ class Line(models.Model):
     hsn_code = models.CharField(max_length=20, blank=True)
     unit = models.CharField(max_length=20, default='NOS')
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    supply = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    installation = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     tax_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)

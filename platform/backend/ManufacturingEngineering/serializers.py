@@ -52,7 +52,7 @@ class PackageInput(serializers.ModelSerializer):
         tenant=self.context.get('tenant')
         if tenant:
             self.fields['output_item'].queryset=Item.objects.filter(manufacturer=tenant,active=True,item_type__in=['made','subassembly','finished'],supply_route__in=['make','mixed'])
-            self.fields['order_line'].queryset=SalesLine.objects.filter(manufacturer=tenant,document__kind='sales_order',document__status='confirmed')
+            self.fields['order_line'].queryset=SalesLine.objects.filter(manufacturer=tenant,document__kind='sales_order',document__status='confirmed',fulfilment_route='manufactured')
             self.fields['template'].queryset=Package.objects.filter(manufacturer=tenant,kind='standard',status='released')
 
     def to_internal_value(self,data):
@@ -74,6 +74,8 @@ class PackageInput(serializers.ModelSerializer):
         instance=self.instance
         merged={field:getattr(instance,field) for field in ['kind','order_line','template','output_item','output_quantity','design_required','design_waiver','customer_approval_required']} if instance else {}
         merged.update(data)
+        if merged.get('order_line') and merged['order_line'].fulfilment_route!='manufactured':
+            raise serializers.ValidationError({'order_line':'Only manufactured lines require engineering.'})
         if merged['kind']=='order' and not merged.get('order_line'): raise serializers.ValidationError({'order_line':'Select a line from a confirmed sales order.'})
         if merged['kind']=='standard' and merged.get('order_line'): raise serializers.ValidationError({'order_line':'Standard BOMs are independent of sales orders.'})
         canonical=lambda unit:{'SQM':'M2','LITRE':'L'}.get(unit,unit)
@@ -89,6 +91,8 @@ class PackageInput(serializers.ModelSerializer):
                     raise serializers.ValidationError({field:'Package identity is permanent; create another package if needed.'})
         if merged['output_item'].tracking=='serial' and merged['output_quantity']%1:
             raise serializers.ValidationError({'output_quantity':'Serial-tracked output requires a whole-number batch.'})
+        if merged.get('order_line') and merged['order_line'].item_id and merged['order_line'].item_id != merged['output_item'].pk:
+            raise serializers.ValidationError({'output_item':'Choose the item linked to the sales order line.'})
         if merged['kind']=='standard': data['customer_approval_required']=False
         for line in data.get('lines',[]):
             if line['item'].pk==merged['output_item'].pk:

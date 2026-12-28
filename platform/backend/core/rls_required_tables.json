@@ -102,5 +102,6 @@
   "People_payrollentry",
   "People_hrevent",
   "Commercial_quotationemail",
-  "Commercial_quotationemailevent"
+  "Commercial_quotationemailevent",
+  "ManufacturingFulfilment_serviceacceptance"
 ]

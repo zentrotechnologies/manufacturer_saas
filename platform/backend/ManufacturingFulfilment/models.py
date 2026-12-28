@@ -39,7 +39,7 @@ class PackLine(models.Model):
     manufacturer=models.ForeignKey('core.Manufacturer',on_delete=models.PROTECT,related_name='+')
     pack=models.ForeignKey(Pack,on_delete=models.PROTECT,related_name='lines')
     order_line=models.ForeignKey('Commercial.Line',on_delete=models.PROTECT,related_name='packed_lines')
-    output=models.ForeignKey('ManufacturingProduction.OutputReport',on_delete=models.PROTECT,related_name='packed_lines')
+    output=models.ForeignKey('ManufacturingProduction.OutputReport',null=True,blank=True,on_delete=models.PROTECT,related_name='packed_lines')
     balance=models.ForeignKey('ManufacturingSupply.Balance',on_delete=models.PROTECT,related_name='packing_lines')
     item_snapshot=models.JSONField(default=dict)
     quantity=models.DecimalField(max_digits=14,decimal_places=3)
@@ -216,3 +216,30 @@ class TransitLoss(models.Model):
     class Meta:
         constraints=[models.UniqueConstraint(fields=['manufacturer','client_request_id'],name='fulfilment_loss_request'),
             models.CheckConstraint(check=models.Q(quantity__gt=0),name='fulfilment_loss_quantity')]
+
+
+class ServiceAcceptance(models.Model):
+    """Append-only customer acceptance or evidenced exact reversal; no stock movement."""
+    manufacturer = models.ForeignKey('core.Manufacturer', on_delete=models.PROTECT)
+    order_line = models.ForeignKey('Commercial.Line', on_delete=models.PROTECT, related_name='service_acceptances')
+    reversal_of = models.OneToOneField('self', null=True, blank=True, on_delete=models.PROTECT, related_name='reversal')
+    quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    occurred_at = models.DateTimeField()
+    customer_name = models.CharField(max_length=200)
+    reference = models.CharField(max_length=150)
+    notes = models.TextField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    client_request_id = models.UUIDField(default=uuid.uuid4)
+    request_hash = models.CharField(max_length=64)
+    file = models.FileField(upload_to='service_acceptances/')
+    original_name = models.CharField(max_length=200)
+    content_type = models.CharField(max_length=50)
+    size = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(quantity__gt=0), name='service_acceptance_positive'),
+            models.UniqueConstraint(fields=['manufacturer', 'client_request_id'], name='service_acceptance_request_once'),
+            models.UniqueConstraint(fields=['id', 'manufacturer'], name='service_acceptance_tenant_key'),
+        ]

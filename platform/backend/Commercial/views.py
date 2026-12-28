@@ -28,7 +28,8 @@ def record(document, detail=False):
         result['can_restore']=result['deleted'] and document.kind=='enquiry' and document.status=='cancelled'
         result.update(DocumentInput(document).data)
         result.update(subtotal=str(document.subtotal),discount_amount=str(document.discount_amount),tax_amount=str(document.tax_amount))
-        result['items'] = list(document.items.values('id','position','description','specifications','hsn_code','unit','quantity','unit_price','discount_percent','tax_percent','base_amount','discount_amount','tax_amount','total_amount'))
+        result['items'] = list(document.items.values('id','position','item_id','fulfilment_route','description','specifications','hsn_code','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','base_amount','discount_amount','tax_amount','total_amount'))
+        result['items'] = [{**line, 'item':line['item_id']} for line in result['items']]
         result['history'] = list(document.events.select_related('actor').values('action','previous_status','status','reason','created_at','actor__username','snapshot'))
         result['attachments'] = list(document.attachments.values('id','original_name','size','created_at'))
         result['related'] = list(document.conversions.values('id','kind','reference','status'))
@@ -58,7 +59,13 @@ class DocumentsAPI(TenantAPI):
         if kind: qs=qs.filter(kind=kind)
         if status and status!='deleted': qs=qs.filter(status=status)
         if query: qs=qs.filter(Q(reference__icontains=query)|Q(customer_name__icontains=query)|Q(subject__icontains=query))
-        return page(request,qs,record)
+        response = page(request,qs,record)
+        if tenant.slug == 'aircare':
+            from .aircare import ENQUIRY_CHOICES
+            response.data['enquiry_choices'] = ENQUIRY_CHOICES
+            from .offer_defaults import OFFER_DEFAULTS
+            response.data['offer_defaults'] = OFFER_DEFAULTS
+        return response
 
     @transaction.atomic
     def post(self,request,*args,**kwargs):
@@ -66,7 +73,7 @@ class DocumentsAPI(TenantAPI):
         # Downstream documents must be converted from their approved source.
         if request.data.get('kind') != 'enquiry':
             raise ValidationError({'kind':'Start with an enquiry. Convert qualified enquiries into quotations and accepted quotations into orders.'})
-        data = DocumentInput(data=request.data)
+        data = DocumentInput(data=request.data,context={'tenant':tenant})
         data.is_valid(raise_exception=True)
         document = services.create(tenant,request.user,'enquiry',dict(data.validated_data))
         return Response(record(document,True),status=201)
@@ -86,7 +93,7 @@ class DocumentAPI(TenantAPI):
         values = {key:value for key,value in request.data.items() if key != 'version'}
         unknown = set(values) - set(DocumentInput.Meta.fields)
         if unknown: raise ValidationError({'detail':'Cannot edit these fields: '+', '.join(sorted(unknown))})
-        data = DocumentInput(document,data=values)
+        data = DocumentInput(document,data=values,context={'tenant':document.manufacturer})
         data.is_valid(raise_exception=True)
         changes = dict(data.validated_data); items=changes.pop('items')
         for name,value in changes.items(): setattr(document,name,value)
@@ -154,4 +161,30 @@ class AttachmentAPI(TenantAPI):
         attachment=get_object_or_404(Attachment,document=document,manufacturer=document.manufacturer,pk=kwargs['attachment'])
         response=FileResponse(attachment.file.open('rb'),as_attachment=True,filename=attachment.original_name,content_type=attachment.content_type)
         response['X-Content-Type-Options']='nosniff'; response['Cache-Control']='private, no-store'
+        return response
+
+
+class QuotationPDFAPI(TenantAPI):
+    def get(self, request, *args, **kwargs):
+        document = self.document()
+        if document.kind != 'quotation' or document.manufacturer.slug != 'aircare':
+            from django.http import Http404
+            raise Http404
+        from .offer_pdf import render_offer
+        company = document.manufacturer
+        logo = None
+        if company.logo:
+            try:
+                with company.logo.open('rb') as stream:
+                    logo = stream.read()
+            except (OSError, ValueError):
+                pass
+        branding = {key: getattr(company, key) for key in
+                    ['name', 'legal_name', 'address', 'gstin', 'contact_phone', 'contact_email']}
+        snapshot = record(document, detail=True)
+        response = FileResponse(render_offer(snapshot, branding, logo), content_type='application/pdf',
+                                as_attachment=request.GET.get('download') == '1',
+                                filename=document.reference.replace('/', '-') + '.pdf')
+        response['Cache-Control'] = 'private, no-store'
+        response['X-Content-Type-Options'] = 'nosniff'
         return response

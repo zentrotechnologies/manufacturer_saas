@@ -85,9 +85,9 @@ def edit(shipment,user,values):
 def tracker(shipment,user,delivery=False):
     if not shipment.order.tracking_order_id:return
     if delivery:
-        for order_line in shipment.order.items.all():
-            received=total(DeliveryLine.objects.filter(manufacturer=shipment.manufacturer,pack_line__order_line=order_line),'accepted_quantity')
-            if received<order_line.quantity:return
+        from .execution import reconcile_delivery
+        reconcile_delivery(shipment.order,user)
+        return
     order=WorkOrder.objects.select_for_update().get(manufacturer=shipment.manufacturer,pk=shipment.order.tracking_order_id)
     tokens=['delivery','delivered'] if delivery else ['logistic','dispatch','shipping']
     candidates=[i for i,name in enumerate(order.stages) if any(token in name.lower() for token in tokens)]

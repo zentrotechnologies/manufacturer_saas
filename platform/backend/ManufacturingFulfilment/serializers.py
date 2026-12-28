@@ -9,7 +9,7 @@ from .models import Pack
 
 class ContentsInput(StrictInput):
     order_line=serializers.PrimaryKeyRelatedField(queryset=Line.objects.none())
-    output=serializers.PrimaryKeyRelatedField(queryset=OutputReport.objects.none())
+    output=serializers.PrimaryKeyRelatedField(queryset=OutputReport.objects.none(),required=False,allow_null=True)
     balance=serializers.PrimaryKeyRelatedField(queryset=Balance.objects.none())
     quantity=serializers.DecimalField(max_digits=14,decimal_places=3,min_value=Decimal('.001'))
     def __init__(self,*args,**kwargs):
@@ -39,9 +39,10 @@ class PackInput(serializers.ModelSerializer):
         if unknown:raise serializers.ValidationError({'detail':'Unknown fields: '+', '.join(sorted(unknown))})
         return super().to_internal_value(data)
     def validate_lines(self,rows):
-        required={'order_line','output','balance','quantity'}
+        required={'order_line','balance','quantity'}
         for position,row in enumerate(rows,1):
-            if set(row)!=required:raise serializers.ValidationError({str(position):'Each contents line requires order_line, output, balance and quantity, including when updating a draft.'})
+            if not required.issubset(row) or set(row)-required-{'output'}:raise serializers.ValidationError({str(position):'Each contents line requires order_line, output, balance and quantity, including when updating a draft.'})
+        for row in rows: row.setdefault('output', None)
         return rows
     def validate(self,data):
         values={name:data.get(name,getattr(self.instance,name,None)) for name in ['net_weight','gross_weight','length_cm','width_cm','height_cm']}

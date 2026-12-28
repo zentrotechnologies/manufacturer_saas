@@ -31,6 +31,8 @@ def save_lines(document, items):
     subtotal = discount = tax = Decimal('0')
     for position, values in enumerate(items, 1):
         base = money(values['quantity'] * values['unit_price'])
+        if document.manufacturer.slug == 'aircare' and document.kind in ('quotation', 'sales_order'):
+            base += (values.get('supply') or Decimal('0')) + (values.get('installation') or Decimal('0'))
         if base >= Decimal('100000000000000'):
             raise ValidationError({'items': 'Line amount exceeds the supported limit.'})
         deduction = money(base * values['discount_percent'] / 100)
@@ -60,13 +62,13 @@ def create(manufacturer, user, kind, values, source=None, revision_of=None):
 
 def copy_values(document):
     values = {name: getattr(document, name) for name in DocumentInput.Meta.fields if name != 'items'}
-    values['items'] = list(document.items.values('description','specifications','hsn_code','unit','quantity','unit_price','discount_percent','tax_percent'))
+    values['items'] = [{**{key:getattr(line,key) for key in ['description','specifications','hsn_code','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','fulfilment_route']}, 'item':line.item} for line in document.items.select_related('item')]
     return values
 
 
 def validate_submit(document):
     errors = {}
-    if not document.items.exists(): errors['items'] = 'Add at least one line item.'
+    if not document.items.exists() and not (document.manufacturer.slug == 'aircare' and document.kind == 'enquiry'): errors['items'] = 'Add at least one line item.'
     if document.document_date > timezone.localdate(): errors['document_date'] = 'Future-dated documents cannot be submitted.'
     if not document.customer_email and not document.customer_phone: errors['customer_email'] = 'Provide a customer email or phone number.'
     if document.kind != 'enquiry':
@@ -82,7 +84,7 @@ def validate_submit(document):
         for name in ['customer_po','customer_po_date','delivery_date','shipping_address']:
             if not getattr(document,name): errors[name]='Required for sales-order review and confirmation.'
         if document.source and document.source.kind=='quotation':
-            keys=['description','unit','quantity','unit_price','discount_percent','tax_percent']
+            keys=['description','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','item_id','fulfilment_route']
             quoted=list(document.source.items.order_by('position').values(*keys))
             ordered=list(document.items.order_by('position').values(*keys))
             if quoted!=ordered or document.currency!=document.source.currency or document.freight_amount!=document.source.freight_amount:
@@ -203,6 +205,8 @@ def convert(document, user, revision=False):
     values['document_date'] = timezone.localdate()
     if target == 'quotation': values['valid_until'] = None
     child = create(document.manufacturer,user,target,values,source=source,revision_of=document if revision else None)
+    if not revision and target == 'sales_order' and child.total_amount != document.total_amount:
+        raise ValidationError({'items': 'The accepted quotation uses earlier pricing. Create and approve a quotation revision including Supply and Installation before creating the sales order.'})
     if revision:
         old = document.status; document.status='superseded'; document.version+=1; document.save()
         event(document,user,'revised',old,child.reference)

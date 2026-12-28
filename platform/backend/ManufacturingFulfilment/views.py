@@ -25,8 +25,8 @@ def record(pack,detail=False):
     result=services.snapshot(pack)
     result.update(order_reference=pack.order.reference,customer=pack.order.customer_name,created_at=pack.created_at)
     if detail:
-        result['lines']=[{'id':line.pk,'order_line':line.order_line_id,'order_position':line.order_line.position,'order_description':line.order_line.description,
-            'output':line.output_id,'job_reference':line.output.job.reference,'job_id':line.output.job_id,'balance':line.balance_id,
+        result['lines']=[{'id':line.pk,'order_line':line.order_line_id,'order_position':line.order_line.position,'order_description':line.order_line.description,'fulfilment_route':line.order_line.fulfilment_route,
+            'output':line.output_id,'job_reference':line.output.job.reference if line.output_id else 'Purchased stock','job_id':line.output.job_id if line.output_id else None,'balance':line.balance_id,
             'location':line.balance.location.code,'lot':line.balance.lot,'item_snapshot':line.item_snapshot,
             'quantity':str(line.quantity),'held_quantity':str(line.held_quantity)} for line in pack.lines.select_related('order_line','output__job','balance__location')]
         result['attachments']=list(pack.attachments.order_by('id').values('id','original_name','size','created_at'))
@@ -107,9 +107,9 @@ class PlanningAPI(TenantAPI):
             return int(value)
         if kind=='order_lines':
             order=get_object_or_404(Document,manufacturer=tenant,kind='sales_order',status='confirmed',pk=identifier('order'))
-            qs=order.items.order_by('position')
+            qs=order.items.exclude(fulfilment_route='service').order_by('position')
             if search:qs=qs.filter(description__icontains=search)
-            return page(request,qs,lambda line:{'id':line.pk,'position':line.position,'description':line.description,'unit':line.unit,'quantity':str(line.quantity),'unassigned':str(max(Decimal('0'),line.quantity-services.committed(line.packed_lines.all())))})
+            return page(request,qs,lambda line:{'id':line.pk,'position':line.position,'description':line.description,'unit':line.unit,'fulfilment_route':line.fulfilment_route,'item_id':line.item_id,'item_snapshot':services.item_snapshot(line.item) if line.item_id else None,'quantity':str(line.quantity),'unassigned':str(max(Decimal('0'),line.quantity-services.committed(line.packed_lines.all())))})
         if kind=='outputs':
             line=get_object_or_404(Line,manufacturer=tenant,document__kind='sales_order',document__status='confirmed',pk=identifier('order_line'))
             items=Package.objects.filter(manufacturer=tenant,order_line=line,status='released').values_list('output_item_id',flat=True)
@@ -118,6 +118,10 @@ class PlanningAPI(TenantAPI):
             return page(request,qs,lambda report:{'id':report.pk,'job':report.job.reference,'job_id':report.job_id,'item':report.job.output_item_id,'item_snapshot':services.item_snapshot(report.job.output_item),
                 'lot':report.lot,'accepted':str(report.accepted_quantity),'unassigned':str(max(Decimal('0'),report.accepted_quantity-services.committed(report.packed_lines.all(),for_output=True)))})
         if kind=='balances':
+            if request.GET.get('order_line'):
+                line=get_object_or_404(Line,manufacturer=tenant,document__kind='sales_order',document__status='confirmed',fulfilment_route='purchased',pk=identifier('order_line'))
+                qs=Balance.objects.filter(manufacturer=tenant,item_id=line.item_id,quantity__gt=F('reserved'),location__active=True,item__active=True).select_related('location').order_by('id')
+                return page(request,qs,lambda balance:{'id':balance.pk,'location':balance.location.code,'lot':balance.lot,'available':str(balance.quantity-balance.reserved)})
             output=get_object_or_404(OutputReport,manufacturer=tenant,status='posted',accepted_quantity__gt=0,pk=identifier('output'))
             qs=Balance.objects.filter(manufacturer=tenant,item_id=output.job.output_item_id,lot=output.lot,quantity__gt=F('reserved'),location__active=True,item__active=True).select_related('location').order_by('location__code','id')
             if search:qs=qs.filter(Q(location__code__icontains=search)|Q(location__name__icontains=search))

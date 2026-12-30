@@ -42,7 +42,7 @@ class WorkplaceTests(TestCase):
 
     def test_duplicate_invalid_and_unknown_fields_leave_no_partial_history(self):
         self.create();self.assertEqual(self.api.post(self.base,self.payload(name='SYNTHETIC FACTORY'),format='json').status_code,409)
-        for changes in [{'radius_metres':'0'},{'maximum_accuracy_metres':'101'},{'latitude':'NaN'},{'name':'x'},{'reason':'short'},{'unexpected':True}]:
+        for changes in [{'radius_metres':'0'},{'maximum_accuracy_metres':'101'},{'latitude':'NaN'},{'name':'x'},{'reason':'x'*2001},{'unexpected':True}]:
             self.assertEqual(self.api.post(self.base,self.payload(**changes),format='json').status_code,400)
         self.assertEqual(WorkplaceEvent.objects.count(),1)
 

@@ -13,6 +13,7 @@ from Identity.models import Contact
 from Identity.services import revoke_user_proofs
 from core.models import Manufacturer,Membership
 from .models import Profile,ReportingLine,Event
+from core.audit_remarks import audit_remark, require_manual_reason
 
 FIELDS=['employee_code','department','designation','work_location','employment_type','joined_on','notes']
 
@@ -46,6 +47,7 @@ def audit(profile,actor,action,reason,before=None,extra=None):
     snapshot={'after':record(profile,actor),'actor_identity':{'id':actor.pk,'username':actor.username,'name':actor.first_name}}
     if extra:snapshot['after'].update(extra)
     if before is not None:snapshot['before']=before
+    reason=audit_remark(reason)
     Event.objects.create(manufacturer=profile.manufacturer,employee=profile,actor=actor,action=action,reason=reason,
         snapshot=json.loads(json.dumps(snapshot,cls=DjangoJSONEncoder)))
 

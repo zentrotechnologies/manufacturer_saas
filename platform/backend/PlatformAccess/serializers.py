@@ -43,7 +43,7 @@ class InvoiceInput(StrictInput):
 class InvoiceEditInput(InvoiceInput):
     client_request_id=None
     version=serializers.IntegerField(min_value=0)
-    reason=serializers.CharField(min_length=10,max_length=4000)
+    reason=serializers.CharField(max_length=4000,required=False,allow_blank=True,default='')
 
 
 class InvoiceActionInput(StrictInput):

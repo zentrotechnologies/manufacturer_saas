@@ -19,7 +19,7 @@ from . import services
 class PreferenceInput(StrictInput):
     version=serializers.IntegerField(min_value=0)
     email_enabled=serializers.BooleanField()
-    reason=serializers.CharField(min_length=10,max_length=2000)
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
 
 class RetryInput(StrictInput):
     version=serializers.IntegerField(min_value=0)

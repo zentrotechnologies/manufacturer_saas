@@ -13,6 +13,7 @@ from . import reviews
 
 
 class PolicyInput(ConfigurationInput):
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
     mode=serializers.ChoiceField(choices=['any','all'])
     allow_contributors=serializers.BooleanField()
     reviewer_memberships=serializers.ListField(child=serializers.IntegerField(min_value=1,max_value=9223372036854775807),max_length=20)

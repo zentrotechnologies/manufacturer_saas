@@ -15,6 +15,7 @@ from .permissions import role_rules
 from .tenancy import set_context
 from .common import page
 from PlatformAccess.serializers import StrictInput
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 PROTECTED = {'overview', 'security', 'permissions', 'accounts'}
@@ -44,7 +45,7 @@ def validate_rules(role, rules):
 class PolicyInput(StrictInput):
     version = serializers.IntegerField(min_value=0)
     rules = serializers.JSONField()
-    reason = serializers.CharField(min_length=10, max_length=2000)
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -121,7 +122,7 @@ class RolePermissionsAPI(GenericAPIView):
         else:
             policy = RolePermissionPolicy.objects.create(manufacturer=company, role=kwargs['role'], rules=rules, version=1)
         RolePermissionEvent.objects.create(manufacturer=company, policy=policy, version=policy.version,
-            actor=request.user, actor_label=request.user.username, reason=data['reason'],
+            actor=request.user, actor_label=request.user.username, reason=audit_remark(data['reason']),
             snapshot={'role': policy.role, 'rules': policy.rules, 'version': policy.version})
         return Response(self.record(company, policy))
 

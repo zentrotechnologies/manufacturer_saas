@@ -38,5 +38,9 @@ class QuotationEmailTests(CommercialWorkflowTests):
   quote=self.approved();response,_=self.enqueue(quote)
   with transaction.atomic():
    with connection.cursor() as c:
-    c.execute('SELECT current_database()');assert c.fetchone()[0].startswith('test_');c.execute('GRANT SELECT ON ALL TABLES IN SCHEMA public TO zentro_manufacturer_app');c.execute('SET LOCAL ROLE zentro_manufacturer_app')
+    c.execute('SELECT current_database()');assert c.fetchone()[0].startswith('test_');role = 'commercial_mail_test_' + uuid.uuid4().hex[:12]
+    c.execute(f'CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS')
+    c.execute(f'GRANT USAGE ON SCHEMA public TO {role}')
+    c.execute(f'GRANT SELECT ON ALL TABLES IN SCHEMA public TO {role}')
+    c.execute(f'SET LOCAL ROLE {role}')
    with tenant_scope(self.admin.pk,self.tenant.pk):self.assertEqual(QuotationEmail.objects.count(),1)

@@ -15,6 +15,7 @@ from core.uploads import stored_private_document
 from .models import Job,Material,Operation,Reservation,MaterialEntry,OperationEntry,OutputReport,Attachment
 from .serializers import JobInput,ActionInput,MaterialActionInput,OperationLogInput,OutputInput,InspectionInput
 from . import services
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 def output_record(report):
@@ -217,7 +218,7 @@ class AssignmentAPI(TenantAPI):
         from core.models import Membership
         assignee=request.data.get('assignee')
         member=get_object_or_404(Membership,manufacturer=job.manufacturer,active=True,user__is_active=True,pk=assignee) if assignee else None
-        reason=serializers.CharField(max_length=1000).run_validation(request.data.get('reason',''))
+        reason=audit_remark(serializers.CharField(max_length=1000,allow_blank=True).run_validation(request.data.get('reason','')))
         operation.assignee=member;operation.save();services.changed(job,request.user,'operation_assigned',reason)
         return Response(record(job,True))
 

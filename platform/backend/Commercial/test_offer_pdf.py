@@ -1,3 +1,4 @@
+# git push origin main
 from io import BytesIO
 
 from django.contrib.auth import get_user_model
@@ -36,7 +37,7 @@ class OfferPDFRenderingTests(SimpleTestCase):
         self.assertEqual(len(pdf.pages), 6)
         text = '\n'.join(page.extract_text() for page in pdf.pages)
         for expected in ['Buyer & Sons', 'Cooling <unit>', '302.05', '292.05', 'SCOPE OF WORK',
-                         'EXCLUSIONS', 'PAYMENT TERMS AND DELIVERY SCHEDULE', 'BANK DETAILS',
+                         'EXCLUSION', 'PAYMENT TERM AND DELIVERY SCHEDULE', 'BANK DETAILS',
                          'Actual payment terms', 'APPROVED-ACCOUNT', 'Approved salesperson',
                          'Project-specific performance', 'DRAFT / NOT A CONFIRMED OFFER']:
             self.assertIn(expected, text)

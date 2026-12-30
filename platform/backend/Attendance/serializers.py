@@ -11,7 +11,7 @@ class WorkplaceInput(serializers.Serializer):
     maximum_accuracy_metres=serializers.DecimalField(max_digits=7,decimal_places=2,min_value=1,max_value=5000)
     active=serializers.BooleanField()
     version=serializers.IntegerField(min_value=0,required=False)
-    reason=serializers.CharField(min_length=10,max_length=2000)
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
 
     def to_internal_value(self,data):
         if not isinstance(data,dict):raise serializers.ValidationError({'detail':'Provide a JSON object.'})

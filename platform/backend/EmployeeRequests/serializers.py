@@ -8,7 +8,7 @@ class TypeInput(StrictInput):
     dates_required=serializers.BooleanField()
     active=serializers.BooleanField()
     version=serializers.IntegerField(min_value=0,required=False)
-    reason=serializers.CharField(min_length=10,max_length=4000)
+    reason=serializers.CharField(max_length=4000,required=False,allow_blank=True,default='')
 
 
 class RequestInput(StrictInput):
@@ -18,7 +18,7 @@ class RequestInput(StrictInput):
     start_date=serializers.DateField(allow_null=True,required=False,default=None)
     end_date=serializers.DateField(allow_null=True,required=False,default=None)
     version=serializers.IntegerField(min_value=0,required=False)
-    reason=serializers.CharField(min_length=10,max_length=4000)
+    reason=serializers.CharField(max_length=4000,required=False,allow_blank=True,default='')
     def validate(self,data):
         start,end=data['start_date'],data['end_date']
         if bool(start)!=bool(end) or (start and end<start):

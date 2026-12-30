@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import APIException, ValidationError
 from core.models import Manufacturer, AccountSession
 from .models import Entitlement, Invoice, Payment, Event, NumberSequence
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 class Conflict(APIException):
@@ -104,7 +105,7 @@ def edit_invoice(tenant,actor,pk,data):
     for key in ['description','due_at','amount','currency','notes']:setattr(obj,key,data[key])
     obj.version+=1
     obj.save()
-    event(tenant,actor,'invoice_edited',data['reason'],{'before':before,'after':invoice_data(obj)},obj)
+    event(tenant,actor,'invoice_edited',audit_remark(data['reason']),{'before':before,'after':invoice_data(obj)},obj)
     return obj
 
 

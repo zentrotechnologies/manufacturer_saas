@@ -13,3 +13,106 @@
 .line-table td{vertical-align:top;padding:7px}.line-table input{padding:7px;min-height:34px}.line-table textarea{display:block;margin-top:5px;min-height:34px;height:34px;resize:vertical;padding:7px}.line-table .master-copy{min-width:220px;margin:0 0 5px;padding:0;border:0}.line-table .master-copy summary{cursor:pointer;font-size:12px;color:var(--teal);padding:3px 0}.line-table .master-copy[open]{padding:8px;background:var(--brand-tint,#f5f8fa)}.line-table .master-copy label{margin-top:4px}.line-table .master-copy small{font-size:11px}.line-table .select2-selection--single{min-height:34px}
 
 @media(min-width:1100px){.line-table{width:100%;table-layout:fixed}.line-table th:first-child{width:27%}.line-table th:nth-child(2){width:7%}.line-table th:nth-child(3){width:8%}.line-table th:nth-child(4){width:8%}.line-table th:nth-child(5){width:11%}.line-table th:nth-child(6),.line-table th:nth-child(7){width:8%}.line-table th:nth-child(8){width:10%}.line-table th:last-child{width:5%}.line-table input,.line-table input[data-field=description],.line-table textarea,.line-table .select2-container,.line-table .master-copy{min-width:0;width:100%}.line-table td{overflow-wrap:anywhere}.line-table .select2-container{max-width:100%}}
+
+#list-panel .table-scroll:has(.aircare-register) { overflow:auto; max-height:65vh; }
+#list-panel .aircare-register { width:max-content; table-layout:auto; }
+.aircare-register :is(td,th) { white-space:nowrap; padding:7px 11px; }
+.aircare-register th { position:sticky; top:0; background:var(--brand-tint,#f5f8fa); z-index:1; }
+.aircare-register tr > :first-child { position:sticky; left:0; background:var(--surface,#fff); box-shadow:2px 0 5px #0001; }
+.aircare-register th:first-child { z-index:2; }
+.aircare-register td:nth-child(19),.aircare-register td:nth-child(24) { max-width:360px; white-space:normal; overflow-wrap:anywhere; }
+table.line-table.aircare-lines { min-width:1550px; table-layout:auto; }
+table.line-table.aircare-lines th { width:auto; min-width:90px; }
+table.line-table.aircare-lines th:first-child { min-width:265px; }
+table.line-table.aircare-lines th:nth-child(2) { min-width:220px; }
+table.line-table.aircare-lines th:last-child { min-width:40px; }
+#line-totals.aircare-summary { width:min(100%,720px); max-width:none; overflow:auto; }
+.aircare-summary table { width:100%; font-variant-numeric:tabular-nums; }
+.aircare-summary :is(td,th):not(:first-child) { text-align:right; }
+.aircare-summary tr:last-child { font-weight:700; background:var(--brand-tint,#f5f8fa); }
+
+/* Aircare enquiry filters and quotation editor */
+#list-panel.aircare-opportunities .table-heading { padding:12px 16px 8px; }
+#list-panel.aircare-opportunities .table-toolbar,
+#opportunity-filters:not([hidden]) {
+  display:grid; align-items:end; gap:8px; padding:0 16px 10px;
+  grid-template-columns:minmax(0,2fr) 1fr 1fr .55fr;
+}
+#list-panel.aircare-opportunities .filters { display:contents; }
+#list-panel.aircare-opportunities .filters > div { min-width:0; }
+#list-panel.aircare-opportunities #search { max-width:none; width:100%; }
+#opportunity-filters:not([hidden]) { grid-template-columns:.8fr 1.4fr .8fr 1.15fr 1fr 1fr auto; }
+#editor .quote-items { padding:14px 16px; container-type:inline-size; }
+.quote-items > p { margin:0 0 8px; }
+.quote-item { border:1px solid var(--line); border-radius:7px; margin-bottom:8px; padding:8px 10px 10px; }
+.quote-item header { display:flex; align-items:baseline; gap:12px; font-size:12px; }
+.quote-item header button[data-remove] { margin-left:auto; padding:0 7px; font-size:16px; line-height:20px; }
+.quote-item .master-copy { margin:0; padding:0; border:0; min-width:0; }
+.quote-item .master-copy[open] { flex:1; padding-bottom:5px; }
+.quote-item summary { cursor:pointer; color:var(--teal); }
+.quote-fields { display:grid; gap:8px; margin-top:6px; align-items:start; }
+.quote-product { grid-template-columns:1.25fr 1.35fr 1fr 1.45fr .85fr; }
+.quote-product:not(:has([data-detail])) { grid-template-columns:2fr 2fr 1fr; }
+.quote-details { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.quote-prices { grid-template-columns:1fr 1.25fr 1fr 1.2fr .78fr .65fr 1.3fr; }
+.quote-prices:not(:has([data-detail])) { grid-template-columns:repeat(6,minmax(0,1fr)); }\n#list-panel.aircare-opportunities .pagination { padding:9px 16px; }
+.quote-external { margin:8px 0 0; font-size:12px; color:var(--teal); }
+#editor .quote-items .pagination { padding:2px 0 6px; }
+#editor .quote-items .pagination:has(#line-previous:disabled):has(#line-next:disabled) { display:none; }
+#editor .quote-items #add-line { padding:6px 12px; }
+#editor .quote-items #line-totals { margin-top:8px; }
+#editor .quote-items .aircare-summary :is(td,th) { padding:6px 9px; }
+:is(#list-panel.aircare-opportunities,#editor .quote-items) :is(label,.quote-amount) {
+  display:block; margin:0; min-width:0; font-size:12px; font-weight:600; line-height:16px;
+}
+:is(#list-panel.aircare-opportunities,#editor .quote-items) :is(input,textarea,output,.select2-selection--single,:where(#opportunity-filters) button) {
+  display:block; box-sizing:border-box; width:100%; min-width:0; height:33px; min-height:33px;
+  margin:3px 0 0; padding:5px 8px; border:1px solid var(--line); border-radius:6px;
+  font-size:12px; font-weight:400; line-height:21px;
+}
+:is(#list-panel.aircare-opportunities,#editor .quote-items) .select2-container { display:block; min-width:0; max-width:100%; }
+:is(#list-panel.aircare-opportunities,#editor .quote-items) .select2-container .select2-selection--single { padding:0; }
+:is(#list-panel.aircare-opportunities,#editor .quote-items) .select2-selection__rendered { line-height:31px; padding:0 25px 0 8px; }
+:is(#list-panel.aircare-opportunities,#editor .quote-items) .select2-selection__arrow { top:1px; height:31px; right:3px; }
+#editor .quote-fields textarea { resize:vertical; }
+#editor .quote-prices :is(input,output) { font-variant-numeric:tabular-nums; text-align:right; }
+#editor .quote-prices output { background:var(--brand-tint,#f5f8fa); white-space:nowrap; overflow:auto; }
+#editor .quote-prices .quote-amount:last-child output { color:var(--teal); font-weight:700; }
+#opportunity-filters button { white-space:nowrap; }
+@container (max-width:850px) {
+  .quote-item .quote-fields { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@container (max-width:550px) {
+  .quote-item .quote-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .quote-product label:nth-child(4) { grid-column:1/-1; }
+  .quote-item header { flex-wrap:wrap; }
+}
+@media(max-width:1180px) {
+  #opportunity-filters:not([hidden]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+  #opportunity-filters:not([hidden]),#list-panel.aircare-opportunities .table-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+/* Keep the quotation item editor independent of the document field grid. */
+.aircare-form .document-section .form-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px 14px;
+}
+.aircare-form .form-grid > div { min-width:0; }
+.aircare-form .form-grid label { margin:0 0 5px; }
+.aircare-form .form-grid :is(input,.select2-selection--single) {
+  height:40px; min-width:0; width:100%; box-sizing:border-box;
+}
+.aircare-form .form-grid .select2-container { max-width:100%; }
+.aircare-form .form-grid .wide { grid-column:span 2; }
+.aircare-form .form-grid > div:has(#doc-subject) { grid-column:span 2; }
+.aircare-form .form-grid:has(#doc-customer_gstin) > div:has(#doc-subject) { grid-column:1/-1; }
+.aircare-form .form-grid > .help { align-self:end; margin:0; }
+@media (max-width:1100px) {
+  .aircare-form .document-section .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:760px) {
+  .aircare-form .document-section .form-grid { grid-template-columns:minmax(0,1fr); }
+  .aircare-form .form-grid :is(.wide,div:has(#doc-subject)) { grid-column:1/-1; }
+}

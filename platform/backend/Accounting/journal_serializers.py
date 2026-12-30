@@ -4,6 +4,7 @@ from .validation import accounting_date,balanced_lines
 
 
 class JournalInput(ConfigurationInput):
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
     active=None
     book_id=serializers.IntegerField(min_value=1,max_value=9223372036854775807)
     financial_year_id=serializers.IntegerField(min_value=1,max_value=9223372036854775807)

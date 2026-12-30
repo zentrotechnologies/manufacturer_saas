@@ -4,6 +4,7 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from core.business_views import membership
+from core.permissions import require_capability
 from ManufacturingMasters.models import Item, Party
 from .serializers import DocumentInput, LineInput
 
@@ -11,8 +12,7 @@ from .serializers import DocumentInput, LineInput
 class MasterDefaultsAPI(GenericAPIView):
     def get(self, request, tenant, kind, pk):
         member = membership(request.user, tenant)
-        if member.role != 'admin':
-            raise PermissionDenied('Manufacturer Admin required to prepare commercial drafts.')
+        require_capability(member, 'commercial', writing=True)
         if request.query_params:
             raise ValidationError('Choose a master record without additional filters.')
         if kind == 'customer':

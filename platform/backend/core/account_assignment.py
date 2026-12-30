@@ -14,12 +14,13 @@ from PlatformAccess.access import user_allowed
 from .models import Manufacturer,Membership
 from .views import configuration_only
 from .common import page
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 class AssignmentInput(StrictInput):
     user=serializers.IntegerField(min_value=1)
     role=serializers.ChoiceField(choices=['admin','employee'])
-    reason=serializers.CharField(min_length=10,max_length=2000)
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
     operator_password=serializers.CharField(write_only=True,trim_whitespace=False)
 
 
@@ -47,6 +48,6 @@ class AssignAccountAPI(GenericAPIView):
         member=Membership.objects.create(user=user,manufacturer=manufacturer,role=data['role'])
         LogEntry.objects.log_action(user_id=request.user.pk,content_type_id=ContentType.objects.get_for_model(Membership).pk,
             object_id=member.pk,object_repr=f'{user.username} → {manufacturer.name}',action_flag=ADDITION,
-            change_message=json.dumps({'action':'existing_account_assigned','reason':data['reason'],'role':data['role']}))
+            change_message=json.dumps({'action':'existing_account_assigned','reason':audit_remark(data['reason']),'role':data['role']}))
         return Response({'membership_id':member.pk,'username':user.username,'role':member.role,
             'access_eligible':user_allowed(user,manufacturer.slug)},status=201)

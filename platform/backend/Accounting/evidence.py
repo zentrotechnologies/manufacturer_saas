@@ -9,9 +9,11 @@ from .models import Journal,Evidence,EvidenceWithdrawal
 from .serializers import ConfigurationInput
 from .services import StaleConfiguration
 from .journals import RequestConflict
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 class EvidenceInput(ConfigurationInput):
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
     active=None;version=None
     journal_version=serializers.IntegerField(min_value=0,max_value=2147483647)
     reference=serializers.CharField(min_length=3,max_length=80)
@@ -19,6 +21,10 @@ class EvidenceInput(ConfigurationInput):
     title=serializers.CharField(min_length=3,max_length=200)
     file=serializers.FileField(max_length=200)
     client_request_id=serializers.UUIDField()
+
+    def validate(self,data):
+        data["reason"]=audit_remark(data["reason"])
+        return data
 
 
 class WithdrawalInput(ConfigurationInput):

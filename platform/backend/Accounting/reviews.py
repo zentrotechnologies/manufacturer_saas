@@ -7,6 +7,7 @@ from .models import Book,FinancialYear,Journal,JournalEvent,Evidence,ReviewPolic
 from .services import StaleConfiguration
 from .journals import RequestConflict
 from .review_rules import reviewer_selection,review_decision
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 def policy_snapshot(policy):
@@ -47,6 +48,7 @@ def save_policy(member,values,book_id):
     policy=ReviewPolicy.objects.select_for_update().filter(book=book,manufacturer=member.manufacturer).first()
     if policy:
         if version is None or policy.version!=version:raise StaleConfiguration()
+        if policy.active and not values["active"]:require_manual_reason(reason,"disable this review policy")
         policy.version+=1
     else:
         if version is not None:raise ValidationError('A new policy has no previous version.')
@@ -54,7 +56,7 @@ def save_policy(member,values,book_id):
     for key,value in values.items():setattr(policy,key,value)
     policy.save()
     ReviewPolicyEvent.objects.create(manufacturer=member.manufacturer,book=book,policy=policy,version=policy.version,
-        actor=member.user,reason=reason,snapshot={**policy_snapshot(policy),'reviewers':reviewer_records(member.manufacturer,policy.reviewer_memberships)})
+        actor=member.user,reason=audit_remark(reason),snapshot={**policy_snapshot(policy),'reviewers':reviewer_records(member.manufacturer,policy.reviewer_memberships)})
     return policy
 
 

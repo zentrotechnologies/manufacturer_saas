@@ -7,6 +7,7 @@ from .models import Book,FinancialYear,Account,Journal,JournalLine,JournalEvent,
 from django.db.models import OuterRef,Subquery
 from .validation import balanced_lines,posting_period
 from .services import StaleConfiguration
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 class RequestConflict(APIException):
@@ -44,7 +45,7 @@ def with_posting(rows):
 @transaction.atomic
 def save(member,values,pk=None):
     if member.role!='admin':raise PermissionDenied('Manufacturer Admin required. Accounting employee roles remain pending.')
-    values=dict(values);request_id=values.pop('client_request_id');reason=values.pop('reason');version=values.pop('version',None)
+    values=dict(values);request_id=values.pop('client_request_id');reason=audit_remark(values.pop('reason'));version=values.pop('version',None)
     lines,_=balanced_lines(values.pop('lines'))
     canonical={'journal_id':pk,'version':version,'reason':reason,**values,
         'lines':[{**line,'debit':f"{line['debit']:.2f}",'credit':f"{line['credit']:.2f}"} for line in lines]}

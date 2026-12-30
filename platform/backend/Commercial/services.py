@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 from core.models import WorkOrder, Workflow
 from .models import Document, Line, Event, NumberSequence
 from .serializers import DocumentInput
+from .aircare_pricing import calculate
 
 
 def money(value):
@@ -30,20 +31,27 @@ def save_lines(document, items):
     document.items.all().delete()
     subtotal = discount = tax = Decimal('0')
     for position, values in enumerate(items, 1):
-        base = money(values['quantity'] * values['unit_price'])
-        if document.manufacturer.slug == 'aircare' and document.kind in ('quotation', 'sales_order'):
-            base += (values.get('supply') or Decimal('0')) + (values.get('installation') or Decimal('0'))
-        if base >= Decimal('100000000000000'):
+        aircare = document.manufacturer.slug == 'aircare'
+        if aircare and values.get('aircare_details'):
+            components = calculate(values)
+            base = sum(part['gross'] for part in components)
+            deduction = sum(part['discount'] for part in components)
+            taxation = sum(part['tax'] for part in components)
+        else:
+            base = money(values['quantity'] * values['unit_price'])
+            if aircare and document.kind in ('quotation', 'sales_order'):
+                base += (values.get('supply') or Decimal('0')) + (values.get('installation') or Decimal('0'))
+            deduction = money(base * values['discount_percent'] / 100)
+            taxation = money((base - deduction) * values['tax_percent'] / 100)
+        if (max(base, base-deduction+taxation) if aircare else base) >= Decimal('100000000000000'):
             raise ValidationError({'items': 'Line amount exceeds the supported limit.'})
-        deduction = money(base * values['discount_percent'] / 100)
-        taxation = money((base - deduction) * values['tax_percent'] / 100)
         Line.objects.create(document=document, manufacturer=document.manufacturer, position=position,
             **values, base_amount=base, discount_amount=deduction, tax_amount=taxation,
             total_amount=base-deduction+taxation)
         subtotal += base; discount += deduction; tax += taxation
     document.subtotal, document.discount_amount, document.tax_amount = subtotal, discount, tax
     document.total_amount = subtotal - discount + tax + document.freight_amount
-    if document.total_amount >= Decimal('100000000000000'):
+    if (max(subtotal, document.total_amount) if document.manufacturer.slug == 'aircare' else document.total_amount) >= Decimal('100000000000000'):
         raise ValidationError({'items': 'Document total exceeds the supported limit.'})
     document.save()
 
@@ -62,7 +70,7 @@ def create(manufacturer, user, kind, values, source=None, revision_of=None):
 
 def copy_values(document):
     values = {name: getattr(document, name) for name in DocumentInput.Meta.fields if name != 'items'}
-    values['items'] = [{**{key:getattr(line,key) for key in ['description','specifications','hsn_code','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','fulfilment_route']}, 'item':line.item} for line in document.items.select_related('item')]
+    values['items'] = [{**{key:getattr(line,key) for key in ['description','specifications','hsn_code','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','fulfilment_route','aircare_details']}, 'item':line.item} for line in document.items.select_related('item')]
     return values
 
 
@@ -74,7 +82,13 @@ def validate_submit(document):
     if document.kind != 'enquiry':
         for field in ['billing_address','payment_terms','delivery_terms']:
             if not getattr(document, field).strip(): errors[field] = 'Required before submission.'
-        if document.items.filter(unit_price__lte=0).exists(): errors['items'] = 'All priced items must have a positive unit price.'
+        if document.manufacturer.slug == 'aircare':
+            for line in document.items.filter(unit_price__lte=0):
+                info = line.aircare_details
+                if info.get('scope') != 'client' and not Decimal(info.get('installation_rate', '0')):
+                    errors['items'] = 'Enter a supply or installation rate for each included item.'
+        elif document.items.filter(unit_price__lte=0).exists():
+            errors['items'] = 'All priced items must have a positive unit price.'
     if document.kind == 'quotation' and (not document.valid_until or document.valid_until < timezone.localdate()):
         errors['valid_until'] = 'Provide a current or future quotation validity date.'
     for name in ['valid_until','requested_delivery','delivery_date']:
@@ -85,7 +99,11 @@ def validate_submit(document):
             if not getattr(document,name): errors[name]='Required for sales-order review and confirmation.'
         if document.source and document.source.kind=='quotation':
             keys=['description','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','item_id','fulfilment_route']
+            if document.manufacturer.slug == 'aircare':
+                keys.append('aircare_details')
             quoted=list(document.source.items.order_by('position').values(*keys))
+            if 'aircare_details' in keys:
+                quoted = [row for row in quoted if row['aircare_details'].get('scope') != 'client']
             ordered=list(document.items.order_by('position').values(*keys))
             if quoted!=ordered or document.currency!=document.source.currency or document.freight_amount!=document.source.freight_amount:
                 errors['items']='Order pricing, quantities and currency must match the accepted quotation. Revise and obtain customer acceptance for commercial changes.'
@@ -202,6 +220,11 @@ def convert(document, user, revision=False):
         if existing: return existing
         source = document
     values = copy_values(document)
+    if target == 'sales_order' and document.manufacturer.slug == 'aircare':
+        # Retain external scope on the accepted offer, never create fulfilment obligations.
+        values['items'] = [row for row in values['items'] if row['aircare_details'].get('scope') != 'client']
+        if not values['items']:
+            raise ValidationError({'items': 'An order needs at least one included item.'})
     values['document_date'] = timezone.localdate()
     if target == 'quotation': values['valid_until'] = None
     child = create(document.manufacturer,user,target,values,source=source,revision_of=document if revision else None)

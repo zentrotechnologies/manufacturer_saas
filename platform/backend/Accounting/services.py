@@ -3,6 +3,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import APIException,PermissionDenied,ValidationError
 from .models import Book,FinancialYear,Account,ConfigurationEvent
+from core.audit_remarks import audit_remark, require_manual_reason
 
 MODELS={'books':Book,'years':FinancialYear,'accounts':Account}
 EVENT_FIELDS={'books':'book','years':'financial_year','accounts':'account'}
@@ -40,8 +41,10 @@ def save_configuration(member,kind,values,pk=None):
         if version is None or version!=instance.version:raise StaleConfiguration()
         for field in IMMUTABLE[kind]:
             if getattr(instance,field)!=values[field]:raise ValidationError({field:'This identity is permanent. Deactivate the record and create a corrected one.'})
+        if instance.active and not values["active"]:require_manual_reason(reason,"deactivate this accounting record")
+        if kind=="years" and not instance.closed and values["closed"]:require_manual_reason(reason,"close this financial year")
         instance.version+=1
     for key,value in values.items():setattr(instance,key,value)
     instance.save();instance.refresh_from_db()
-    ConfigurationEvent.objects.create(manufacturer=member.manufacturer,actor=member.user,version=instance.version,reason=reason,snapshot=record(instance),**{EVENT_FIELDS[kind]:instance})
+    ConfigurationEvent.objects.create(manufacturer=member.manufacturer,actor=member.user,version=instance.version,reason=audit_remark(reason),snapshot=record(instance),**{EVENT_FIELDS[kind]:instance})
     return instance

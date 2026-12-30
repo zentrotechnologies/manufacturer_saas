@@ -8,6 +8,7 @@ from PlatformAccess.services import Conflict
 from core.models import Manufacturer,Membership
 from People.models import ReportingLine
 from .models import RequestType,Request,Approver,Event,TypeEvent
+from core.audit_remarks import audit_remark, require_manual_reason
 
 FIELDS=['subject','details','start_date','end_date']
 def packed(value):return json.loads(json.dumps(value,cls=DjangoJSONEncoder))
@@ -24,7 +25,7 @@ def record(obj,member):
         'created_at':obj.created_at,'updated_at':obj.updated_at,'own':obj.employee_id==member.pk,
         'can_decide':can_decide(obj,member)}
 def audit(obj,member,action,reason,before=None):
-    event=Event.objects.create(manufacturer=obj.manufacturer,request=obj,revision=obj.revision,actor=member.user,action=action,reason=reason,
+    event=Event.objects.create(manufacturer=obj.manufacturer,request=obj,revision=obj.revision,actor=member.user,action=action,reason=audit_remark(reason),
         snapshot=packed({'before':before,'after':record(obj,member),'actor':{'id':member.user_id,'username':member.user.username}}))
     from Notifications.services import notify_request
     notify_request(event)
@@ -38,10 +39,13 @@ def owner(obj,member):
 def save_type(member,data,pk=None):
     lock_factory(member)
     obj=get_object_or_404(RequestType.objects.select_for_update(),pk=pk,manufacturer=member.manufacturer) if pk else RequestType(manufacturer=member.manufacturer)
-    if pk:check_version(obj,data);obj.version+=1
+    if pk:
+        check_version(obj,data)
+        if obj.active and not data['active']:require_manual_reason(data['reason'],'deactivate this request type')
+        obj.version+=1
     for k in ['name','instructions','dates_required','active']:setattr(obj,k,data[k])
     obj.save()
-    TypeEvent.objects.create(manufacturer=member.manufacturer,request_type=obj,actor=member.user,reason=data['reason'],snapshot=type_record(obj))
+    TypeEvent.objects.create(manufacturer=member.manufacturer,request_type=obj,actor=member.user,reason=audit_remark(data['reason']),snapshot=type_record(obj))
     return obj
 
 @transaction.atomic

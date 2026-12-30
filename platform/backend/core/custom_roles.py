@@ -14,6 +14,7 @@ from .permissions import role_rules
 from .tenancy import set_context
 from .common import page
 from PlatformAccess.serializers import StrictInput
+from core.audit_remarks import audit_remark, require_manual_reason
 
 RESERVED = {'permissions', 'accounts', 'settings', 'access'}
 DELEGATED_WRITES = {'orders','masters','commercial','engineering','supply','production','fulfilment','shipments'}
@@ -53,7 +54,7 @@ def check_matrix(rules, limits):
 class MatrixInput(StrictInput):
     version = serializers.IntegerField(min_value=0)
     rules = serializers.JSONField()
-    reason = serializers.CharField(min_length=10, max_length=2000)
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
 
 
 class RoleInput(MatrixInput):
@@ -64,7 +65,7 @@ class RoleInput(MatrixInput):
 class AssignmentInput(StrictInput):
     role_id = serializers.IntegerField(min_value=1, allow_null=True)
     previous_role_id = serializers.IntegerField(min_value=1, allow_null=True)
-    reason = serializers.CharField(min_length=10, max_length=2000)
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -87,7 +88,7 @@ class CompanyAdminAPI(GenericAPIView):
 
     def audit(self, company, kind, target, reason, snapshot):
         PermissionChange.objects.create(manufacturer=company, actor=self.request.user,
-            actor_label=self.request.user.username, kind=kind, target=target, reason=reason, snapshot=snapshot)
+            actor_label=self.request.user.username, kind=kind, target=target, reason=audit_remark(reason), snapshot=snapshot)
 
     def matrix(self, company, rules, limits, version, **extra):
         proxy = RolePermissionsAPI()
@@ -161,6 +162,8 @@ class RolesAPI(CompanyAdminAPI):
         role = get_object_or_404(ManufacturerRole.objects.select_for_update(), manufacturer=company, pk=kwargs['pk']) if 'pk' in kwargs else None
         if data['version'] != (role.version if role else 0):
             return Response({'detail':'Role changed. Reload before saving.'}, status=409)
+        if role and role.active and not data['active']:
+            require_manual_reason(data['reason'], 'deactivate this role')
         name = data['name'].strip()
         if name.casefold() in {'admin','employee','manufacturer admin','zentro super admin'}:
             raise ValidationError('Choose a distinct department or business role name.')

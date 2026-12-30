@@ -15,6 +15,7 @@ class ConfigurationInput(serializers.Serializer):
 
 
 class BookInput(ConfigurationInput):
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
     code=serializers.RegexField(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,29}$',max_length=30)
     name=serializers.CharField(min_length=3,max_length=120)
     currency=serializers.CharField(default='INR')
@@ -24,6 +25,7 @@ class BookInput(ConfigurationInput):
 
 
 class YearInput(ConfigurationInput):
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
     book_id=serializers.IntegerField(min_value=1,max_value=9223372036854775807)
     starts_on=serializers.CharField(max_length=10)
     ends_on=serializers.CharField(max_length=10)
@@ -35,6 +37,7 @@ class YearInput(ConfigurationInput):
 
 
 class AccountInput(ConfigurationInput):
+    reason=serializers.CharField(max_length=2000,required=False,allow_blank=True,default='')
     book_id=serializers.IntegerField(min_value=1,max_value=9223372036854775807)
     code=serializers.RegexField(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,29}$',max_length=30)
     name=serializers.CharField(min_length=3,max_length=160)

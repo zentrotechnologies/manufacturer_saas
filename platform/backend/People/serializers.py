@@ -17,7 +17,7 @@ class ProfileInput(StrictInput):
     email=serializers.EmailField()
     mobile=serializers.CharField(max_length=32,allow_blank=True,required=False,default='')
     operator_password=serializers.CharField(write_only=True,trim_whitespace=False,required=False,allow_blank=True)
-    reason=serializers.CharField(min_length=10,max_length=4000)
+    reason=serializers.CharField(max_length=4000,required=False,allow_blank=True,default='')
 
     def validate_employee_code(self,value):return value.upper()
 
@@ -51,7 +51,7 @@ class ActionInput(StrictInput):
 class ManagersInput(StrictInput):
     version=serializers.IntegerField(min_value=0)
     managers=serializers.ListField(child=serializers.IntegerField(min_value=1),max_length=20)
-    reason=serializers.CharField(min_length=10,max_length=4000)
+    reason=serializers.CharField(max_length=4000,required=False,allow_blank=True,default='')
     def validate_managers(self,value):
         if len(value)!=len(set(value)):raise serializers.ValidationError('Choose each manager once.')
         return value

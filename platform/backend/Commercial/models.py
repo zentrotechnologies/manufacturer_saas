@@ -65,6 +65,8 @@ class Line(models.Model):
     hsn_code = models.CharField(max_length=20, blank=True)
     unit = models.CharField(max_length=20, default='NOS')
     quantity = models.DecimalField(max_digits=12, decimal_places=3)
+    # Empty for legacy fixed charges and other manufacturers.
+    aircare_details = models.JSONField(default=dict, blank=True)
     supply = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     installation = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     unit_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)

@@ -11,7 +11,7 @@ from core.business_views import membership
 from core.common import page
 from core.uploads import stored_private_document
 from .models import Document, Attachment
-from .serializers import DocumentInput
+from .serializers import DocumentInput, present_line_route
 from PlatformAccess.serializers import StrictInput
 from . import services
 
@@ -28,8 +28,13 @@ def record(document, detail=False):
         result['can_restore']=result['deleted'] and document.kind=='enquiry' and document.status=='cancelled'
         result.update(DocumentInput(document).data)
         result.update(subtotal=str(document.subtotal),discount_amount=str(document.discount_amount),tax_amount=str(document.tax_amount))
-        result['items'] = list(document.items.values('id','position','item_id','fulfilment_route','description','specifications','hsn_code','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','base_amount','discount_amount','tax_amount','total_amount'))
+        result['items'] = list(document.items.values('id','position','aircare_details','item_id','fulfilment_route','description','specifications','hsn_code','unit','quantity','unit_price','supply','installation','discount_percent','tax_percent','base_amount','discount_amount','tax_amount','total_amount'))
         result['items'] = [{**line, 'item':line['item_id']} for line in result['items']]
+        for line in result['items']:
+            if not line['aircare_details'] or document.manufacturer.slug != 'aircare':
+                line.pop('aircare_details')
+            else:
+                present_line_route(line)
         result['history'] = list(document.events.select_related('actor').values('action','previous_status','status','reason','created_at','actor__username','snapshot'))
         result['attachments'] = list(document.attachments.values('id','original_name','size','created_at'))
         result['related'] = list(document.conversions.values('id','kind','reference','status'))
@@ -58,10 +63,15 @@ class DocumentsAPI(TenantAPI):
         qs=services.document_register(qs,deleted_only=status=='deleted')
         if kind: qs=qs.filter(kind=kind)
         if status and status!='deleted': qs=qs.filter(status=status)
-        if query: qs=qs.filter(Q(reference__icontains=query)|Q(customer_name__icontains=query)|Q(subject__icontains=query))
-        response = page(request,qs,record)
+        register = tenant.slug == 'aircare' and kind == 'enquiry'
+        if register:
+            from .aircare import register_queryset, register_values
+            qs = register_queryset(qs, request.GET, query)
+        elif query: qs=qs.filter(Q(reference__icontains=query)|Q(customer_name__icontains=query)|Q(subject__icontains=query))
+        response = page(request, qs, (lambda doc: {**record(doc), **register_values(doc)}) if register else record)
         if tenant.slug == 'aircare':
-            from .aircare import ENQUIRY_CHOICES
+            from .aircare import ENQUIRY_CHOICES, REGISTER, EXTRA_FIELDS
+            response.data.update(register_columns=REGISTER, enquiry_fields=EXTRA_FIELDS)
             response.data['enquiry_choices'] = ENQUIRY_CHOICES
             from .offer_defaults import OFFER_DEFAULTS
             response.data['offer_defaults'] = OFFER_DEFAULTS

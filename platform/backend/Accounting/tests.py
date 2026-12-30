@@ -58,7 +58,7 @@ class AccountingConfigurationTests(TestCase):
         self.assertEqual(ConfigurationEvent.objects.count(),3)
 
     def test_invalid_calendar_currency_fields_and_pagination(self):
-        for values in [self.payload('books',currency='USD'),self.payload('books',unexpected=True),self.payload('books',code='bad code'),[],self.payload('books',reason='short')]:
+        for values in [self.payload('books',currency='USD'),self.payload('books',unexpected=True),self.payload('books',code='bad code'),[],self.payload('books',reason='x'*2001)]:
             self.assertEqual(self.api.post(self.base+'books/',values,format='json').status_code,400)
         book=self.create()
         for changes in [{'starts_on':'2026-01-01','ends_on':'2026-12-31'},{'ends_on':'2028-03-31'},{'starts_on':'20260401'}]:

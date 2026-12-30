@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 from core.models import Membership
 from .models import Notice,Delivery,Preference,PreferenceEvent,Attempt
 from .context import worker_scope
+from core.audit_remarks import audit_remark, require_manual_reason
 
 
 def notify_request(event):
@@ -38,7 +39,7 @@ def preferences(member,data):
         except EmailError:raise ValidationError('Ask your administrator to configure a valid assigned email first.')
     obj.email_enabled=data['email_enabled'];obj.version+=1;obj.save()
     PreferenceEvent.objects.create(manufacturer=member.manufacturer,recipient=member,actor=member.user,
-        reason=data['reason'],email_enabled=obj.email_enabled,version=obj.version)
+        reason=audit_remark(data['reason']),email_enabled=obj.email_enabled,version=obj.version)
     return obj
 
 

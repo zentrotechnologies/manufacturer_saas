@@ -12,7 +12,7 @@ class JoiningInput(StrictInput):
     joining_date=serializers.DateField()
     checklist=ChecklistInput(many=True,min_length=1,max_length=50)
     notes=serializers.CharField(max_length=4000,allow_blank=True)
-    reason=serializers.CharField(min_length=10,max_length=1000)
+    reason=serializers.CharField(max_length=1000,required=False,allow_blank=True,default='')
     version=serializers.IntegerField(min_value=0,required=False)
 class CorrectionInput(StrictInput):
     work_date=serializers.DateField()
@@ -46,7 +46,7 @@ class EntryInput(StrictInput):
     additions=AmountInput(many=True,max_length=30)
     deductions=AmountInput(many=True,max_length=30)
     attendance_note=serializers.CharField(min_length=10,max_length=4000)
-    reason=serializers.CharField(min_length=10,max_length=1000)
+    reason=serializers.CharField(max_length=1000,required=False,allow_blank=True,default='')
 class ActionInput(StrictInput):
     action=serializers.ChoiceField(choices=['complete','approve','reject','withdraw','submit','reopen','verify','withdraw_file'])
     version=serializers.IntegerField(min_value=0)

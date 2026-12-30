@@ -1,6 +1,17 @@
 """Editable Aircare offer wording; transactional terms remain on the quotation."""
 OFFER_DEFAULTS = {
     'cover_title': '',
+    'company_label': '',
+    'letter_address': '',
+    'proposal_subject': '',
+    'salutation': '',
+    'performance_chart': '',
+    'price_description': '',
+    'transport_terms': '',
+    'tax_terms': '',
+    'validity_terms': '',
+    'po_name': '',
+    'po_address': '',
     'introduction': 'Further to your requirement and our discussions, please find our techno-commercial proposal for the scope described in Annexure I.\n\nThank you for the opportunity to serve your organization. We trust this proposal meets your requirement and look forward to your confirmation.',
     'exclusions': '1. Insulation for ducting or outside ducting, unless specifically included.\n2. Statutory clearances, validation or approvals.\n3. Forced exhaust arrangements, unless specifically included.\n4. Transportation from the factory, unless specifically included.\n5. Civil work, panel or sheet openings and closing.\n6. Additional supports or fabrication not listed in the scope.\n7. Any item not specifically mentioned in the scope of supply.',
     'performance_notes': '',

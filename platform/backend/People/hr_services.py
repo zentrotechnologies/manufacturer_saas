@@ -13,6 +13,7 @@ from core.models import Membership,Manufacturer
 from core.permissions import require_capability
 from PlatformAccess.services import Conflict
 from .models import Joining,JoiningFile,AttendanceCorrection,PayrollPolicy,PayrollRun,PayrollEntry,HREvent,ReportingLine
+from core.audit_remarks import audit_remark, require_manual_reason
 
 MODELS={'joining':Joining,'corrections':AttendanceCorrection,'policies':PayrollPolicy,'payroll':PayrollRun,'entries':PayrollEntry,'documents':JoiningFile}
 def packed(value):return json.loads(json.dumps(value,cls=DjangoJSONEncoder))
@@ -26,7 +27,7 @@ def version(obj,data):
 def audit(member,kind,obj,action,reason):
     data=model_to_dict(obj,exclude=['file']);data['id']=obj.pk
     if kind=='payroll':data['entries']=list(obj.entries.values())
-    HREvent.objects.create(manufacturer=member.manufacturer,actor=member.user,kind=kind,record_id=obj.pk,action=action,reason=reason,snapshot=packed(data))
+    HREvent.objects.create(manufacturer=member.manufacturer,actor=member.user,kind=kind,record_id=obj.pk,action=action,reason=audit_remark(reason),snapshot=packed(data))
 def scope(member,kind):
     qs=MODELS[kind].objects.filter(manufacturer=member.manufacturer)
     if member.role=='admin':return qs
